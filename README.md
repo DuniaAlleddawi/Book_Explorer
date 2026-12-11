@@ -67,7 +67,86 @@ MainActivity
       └── FavoritesFragment      → saved books list
 ```
 
-**Data flow**
+### Component Diagram
+
+```mermaid
+flowchart TD
+    subgraph UI["UI Layer"]
+        MA["MainActivity<br/>(Toolbar + TabLayout)"]
+        VPA["ViewPagerAdapter"]
+        BF["BooksFragment<br/>Search & Results"]
+        BDF["BookDetailsFragment<br/>Details & Favorite toggle"]
+        FF["FavoritesFragment<br/>Saved Books"]
+        BA["BookAdapter<br/>(RecyclerView)"]
+    end
+
+    subgraph DATA["Data Layer"]
+        FBT["FetchBooksTask<br/>(AsyncTask)"]
+        SB["SelectedBook<br/>(static holder)"]
+        BK["Book<br/>(model)"]
+        SP[("SharedPreferences<br/>'favorites'")]
+    end
+
+    subgraph EXT["External"]
+        API["Open Library API<br/>search.json"]
+        COV["Open Library Covers"]
+        GL["Glide"]
+    end
+
+    NH["NotificationHelper"]
+
+    MA --> VPA
+    VPA --> BF
+    VPA --> BDF
+    VPA --> FF
+    BF --> BA
+    FF --> BA
+    BF -->|"execute(url)"| FBT
+    FBT -->|"HTTP GET + JSON"| API
+    FBT -->|"creates"| BK
+    BA -->|"onClick"| SB
+    SB -->|"openDetails()"| MA
+    BDF -->|"reads"| SB
+    BDF <-->|"add / remove"| SP
+    FF -->|"reads"| SP
+    BA --> GL
+    BDF --> GL
+    GL --> COV
+    BF --> NH
+```
+
+### Sequence Diagram: Search & Add to Favorites
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant BF as BooksFragment
+    participant FT as FetchBooksTask
+    participant API as Open Library API
+    participant BA as BookAdapter
+    participant MA as MainActivity
+    participant BD as BookDetailsFragment
+    participant SP as SharedPreferences
+
+    User->>BF: Enter query & tap Search
+    BF->>FT: execute(url)
+    FT->>API: GET /search.json?q=query
+    API-->>FT: JSON response
+    FT-->>BF: onSuccess(List<Book>)
+    BF->>BA: notifyDataSetChanged()
+    BF-->>User: Toast + Notification
+
+    User->>BA: Tap a book
+    BA->>MA: openDetails() (SelectedBook set)
+    MA->>BD: Switch to Details tab
+    BD-->>User: Show title, author, date, cover
+
+    User->>BD: Tap "Add to Favorites"
+    BD->>SP: putString(title, author|image|date)
+    BD-->>User: Button → "Remove from Favorites"
+```
+
+### Data Flow
 
 1. `BooksFragment` builds the request URL and runs `FetchBooksTask` in the background.
 2. `FetchBooksTask` calls Open Library, parses the JSON response, and returns a list of `Book` objects.
@@ -78,23 +157,42 @@ MainActivity
 ## 📂 Project Structure
 
 ```
-app/src/main/
-├── java/com/example/bookexplorer/
-│   ├── MainActivity.java           # Toolbar, tabs, options menu
-│   ├── ViewPagerAdapter.java       # Provides the 3 tab fragments
-│   ├── BooksFragment.java          # Search, refresh, results
-│   ├── BookDetailsFragment.java    # Book details + favorite button
-│   ├── FavoritesFragment.java      # Saved books
-│   ├── BookAdapter.java            # RecyclerView adapter
-│   ├── FetchBooksTask.java         # Open Library API client
-│   ├── NotificationHelper.java     # Notification channel + builder
-│   ├── Book.java                   # Book model
-│   └── SelectedBook.java           # Holds the currently selected book
-└── res/
-    ├── layout/                     # activity_main, fragment_*, item_book
-    ├── menu/menu.xml               # Options menu (About)
-    ├── drawable/                   # search_background, launcher icons
-    └── values/                     # strings, colors, themes
+BookExplorer/
+├── app/
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/example/bookexplorer/
+│   │   │   │   ├── MainActivity.java           # Toolbar, tabs, options menu
+│   │   │   │   ├── ViewPagerAdapter.java       # Provides the 3 tab fragments
+│   │   │   │   ├── BooksFragment.java          # Search, refresh, results
+│   │   │   │   ├── BookDetailsFragment.java    # Book details + favorite button
+│   │   │   │   ├── FavoritesFragment.java      # Saved books
+│   │   │   │   ├── BookAdapter.java            # RecyclerView adapter
+│   │   │   │   ├── FetchBooksTask.java         # Open Library API client
+│   │   │   │   ├── NotificationHelper.java     # Notification channel + builder
+│   │   │   │   ├── Book.java                   # Book model
+│   │   │   │   └── SelectedBook.java           # Holds the currently selected book
+│   │   │   ├── res/
+│   │   │   │   ├── drawable/                   # search_background, launcher icon layers
+│   │   │   │   ├── layout/                     # activity_main, fragment_*, item_book
+│   │   │   │   ├── menu/                       # Options menu (About)
+│   │   │   │   ├── mipmap-*/                   # Launcher icons
+│   │   │   │   ├── values/                     # strings, colors, themes
+│   │   │   │   ├── values-night/               # Dark theme
+│   │   │   │   └── xml/                        # Backup & data extraction rules
+│   │   │   └── AndroidManifest.xml
+│   │   ├── androidTest/                        # Instrumented tests
+│   │   └── test/                               # Local unit tests
+│   ├── build.gradle
+│   └── proguard-rules.pro
+├── gradle/
+│   ├── wrapper/
+│   └── libs.versions.toml                      # Version catalog
+├── build.gradle
+├── settings.gradle
+├── gradle.properties
+├── gradlew / gradlew.bat
+└── README.md
 ```
 
 ## 🌐 API Reference
@@ -125,7 +223,7 @@ GET https://openlibrary.org/search.json?q={query}
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/BookExplorer.git
+git clone https://github.com/DuniaAlleddawi/BookExplorer.git
 
 # 2. Open the project in Android Studio
 #    File → Open → select the BookExplorer folder
@@ -177,9 +275,9 @@ Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information
 
 ## 👩‍💻 Author
 
-**Rawan Khattab**
+**Dunia Alleddawi**
 
-- GitHub: [@your-username](https://github.com/your-username)
+- GitHub: [@DuniaAlleddawi](https://github.com/DuniaAlleddawi)
 
 ## 🙏 Acknowledgments
 
