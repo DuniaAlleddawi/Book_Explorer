@@ -32,10 +32,6 @@ The app is organized into three swipeable tabs: **Books**, **Details**, and **Fa
 - 🌗 **Material 3 theme** with automatic light / dark (DayNight) support
 - ⏳ Loading indicator and friendly error / empty-input messages
 
-## 📱 Screenshots
-
-> Add your screenshots to a `screenshots/` folder and update the paths below.
-
 
 ## 🛠️ Tech Stack
 
