@@ -36,9 +36,6 @@ The app is organized into three swipeable tabs: **Books**, **Details**, and **Fa
 
 > Add your screenshots to a `screenshots/` folder and update the paths below.
 
-| Books | Details | Favorites |
-|:-----:|:-------:|:---------:|
-| ![Books](screenshots/books.png) | ![Details](screenshots/details.png) | ![Favorites](screenshots/favorites.png) |
 
 ## 🛠️ Tech Stack
 
